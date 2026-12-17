@@ -22,6 +22,10 @@ g.fillStyle(0x7c2d12).fillRect(0, 0, 10, 400);
 g.fillStyle(0xffffff).fillRect(0, 0, 70, 10);
 g.generateTexture("cheminee", 70, 400);
 
+g.clear();
+g.fillStyle(0xffffff).fillCircle(3, 3, 3);
+g.generateTexture("flocon", 6, 6);
+
   g.destroy();
 }
 
@@ -35,6 +39,17 @@ g.generateTexture("cheminee", 70, 400);
     this.finie = false;
     this.demarre = false;
     this.creerTextures();
+
+this.add.particles(0, 0, "flocon", {
+        x: { min: 0, max: 800 },
+        y: -10,
+        lifespan: 8000,
+        speedY: { min: 30, max: 70 },
+        speedX: { min: -15, max: 15 },
+        scale: { min: 0.4, max: 1 },
+        alpha: 0.8,
+        frequency: 80,
+    });
 
     // la neige au sol
     this.add.rectangle(400, 440, 800, 20, 0xffffff).setDepth(1);

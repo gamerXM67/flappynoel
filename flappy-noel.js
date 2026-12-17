@@ -15,6 +15,13 @@ class NoelScene extends Phaser.Scene {
   g.fillStyle(0xffffff).fillRect(0, 18, 44, 3);
   g.fillStyle(0xfacc15).fillRect(2, 34, 44, 3);
   g.generateTexture("traineau", 48, 38);
+  g.clear();
+// La cheminée : briques, ombre, neige sur le dessus
+g.fillStyle(0x9a3412).fillRect(0, 0, 70, 400);
+g.fillStyle(0x7c2d12).fillRect(0, 0, 10, 400);
+g.fillStyle(0xffffff).fillRect(0, 0, 70, 10);
+g.generateTexture("cheminee", 70, 400);
+
   g.destroy();
 }
 
@@ -37,9 +44,23 @@ class NoelScene extends Phaser.Scene {
     this.traineau.body.setAllowGravity(false);
 
     this.input.keyboard.on("keydown-SPACE", this.sauter, this);
+    this.cheminees = this.physics.add.group({
+        allowGravity: false,
+        immovable: true,
+    });
+
     this.input.on("pointerdown", this.sauter, this);
 
+    this.texte = this.add.text(400, 20, "0", {
+        fontSize: "32px", color: "#FFFFFF", fontStyle: "bold",
+    }).setOrigin(0.5, 0).setDepth(2);
+
+    this.physics.add.overlap(
+    this.traineau, this.cheminees, this.terminer, null, this
+    );
+
   }
+  
 
   
 sauter() {
@@ -52,11 +73,67 @@ demarrer() {
   this.demarre = true;
   this.consigne.destroy();
   this.traineau.body.setAllowGravity(true);
+
+  this.time.addEvent({
+  delay: 1500,
+  loop: true,
+  callback: this.ajouterCheminees,
+  callbackScope: this,
+});
+this.ajouterCheminees();
+
 }
 
+ajouterCheminees() {
+        if (this.finie) return;
+        const trou = 160; // hauteur du passage
+        const centre = Phaser.Math.Between(110, 320);
+        const yHaut = centre - trou / 2;
+        const yBas = centre + trou / 2;
+        const haut = this.cheminees.create(850, yHaut, "cheminee");
+        const bas = this.cheminees.create(850, yBas, "cheminee");
+        haut.setOrigin(0, 1).setFlipY(true);
+        bas.setOrigin(0, 0);
+        haut.setVelocityX(-200);
+        bas.setVelocityX(-200);
+        haut.compte = true; // rapportera un point
+    }
+terminer() {
+  if (this.finie) return;
+  this.finie = true;
+  this.physics.pause();
+  this.traineau.setTint(0x64748b);
+
+  this.add.text(400, 200, "Oh oh oh… Perdu !", {
+    fontSize: "36px", color: "#F97316", fontStyle: "bold",
+  }).setOrigin(0.5).setDepth(2);
+  this.add.text(400, 245, "Espace pour rejouer", {fontSize: "16px", color: "#FFFFFF",
+    }).setOrigin(0.5).setDepth(2);
+    this.time.delayedCall(300, () => {
+        this.input.keyboard.once("keydown-SPACE", () => {
+        this.scene.restart();
+        });
+    });
+
+}
 
  
   update() {
+    const vitesse = this.traineau.body.velocity.y;
+    this.traineau.angle = Phaser.Math.Clamp(vitesse / 8, -30, 60);
+
+    this.cheminees.getChildren().forEach((c) => {
+        if (c.compte && c.x + 70 < this.traineau.x) {
+            c.compte = false;
+            this.score += 1;
+            this.texte.setText(this.score);
+        }
+        if (c.x < -80) c.destroy();
+    });
+
+    const y = this.traineau.y;
+    if (y < 0 || y > 430) this.terminer();
+
   }
 }
  
